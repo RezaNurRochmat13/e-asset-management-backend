@@ -39,6 +39,41 @@ RSpec.describe DashboardService, type: :service do
       expect(summary[:average_value]).to be_nil
       expect(summary[:by_status]).to eq({})
     end
+
+    # Edge Case: Decimal/Floating Point Acquisition Costs
+    it 'returns correct sum and average when assets have decimal cost values' do
+      Asset.destroy_all
+      create(:asset, location: location, status: 'active', acquisition_cost: 10_000.50)
+      create(:asset, location: location, status: 'active', acquisition_cost: 5_000.25)
+
+      summary = service.asset_summary
+      expect(summary[:total_assets]).to eq(2)
+      expect(summary[:total_value].to_f).to eq(15_000.75)
+      expect(summary[:average_value].to_f).to eq(7_500.375)
+    end
+
+    # Edge Case: Negative values for acquisition_cost
+    it 'returns correct sum and average when assets have negative acquisition costs' do
+      Asset.destroy_all
+      create(:asset, location: location, status: 'active', acquisition_cost: -5_000)
+      create(:asset, location: location, status: 'active', acquisition_cost: 15_000)
+
+      summary = service.asset_summary
+      expect(summary[:total_assets]).to eq(2)
+      expect(summary[:total_value].to_f).to eq(10_000)
+      expect(summary[:average_value].to_f).to eq(5_000)
+    end
+
+    # Edge Case: Weird/Empty statuses
+    it 'handles statuses with special characters, uppercase, and empty strings' do
+      Asset.destroy_all
+      create(:asset, location: location, status: 'In-Progress')
+      create(:asset, location: location, status: '')
+      create(:asset, location: location, status: 'active/main!')
+
+      by_status = service.asset_summary[:by_status]
+      expect(by_status).to eq({ 'In-Progress' => 1, '' => 1, 'active/main!' => 1 })
+    end
   end
 
   describe '#location_summary' do
@@ -59,6 +94,23 @@ RSpec.describe DashboardService, type: :service do
       Asset.destroy_all
 
       expect(service.location_summary).to eq({})
+    end
+
+    # Edge Case: Locations with 0 assets are excluded from summary
+    it 'excludes locations with zero assets' do
+      create(:location, name: 'Gudang Empty') # Has no assets
+
+      summary = service.location_summary
+      expect(summary.keys).not_to include('Gudang Empty')
+    end
+
+    # Edge Case: Location names with special characters
+    it 'handles locations with special characters in their name' do
+      special_location = create(:location, name: 'Jakarta #1 (Main Depot)!')
+      create(:asset, location: special_location)
+
+      summary = service.location_summary
+      expect(summary['Jakarta #1 (Main Depot)!']).to eq(1)
     end
   end
 
@@ -101,7 +153,56 @@ RSpec.describe DashboardService, type: :service do
     end
 
     it 'returns empty array when no activities exist' do
+      # Make sure no asset logs exist
+      AssetLog.destroy_all
       expect(service.recent_activities).to eq([])
+    end
+
+    # Edge Case: Multiple activities with the exact same timestamp
+    it 'handles stable order check when multiple activities have identical timestamps' do
+      AssetLog.destroy_all
+      timestamp = Time.current
+      logs = create_list(:asset_log, 5, asset: asset, user: user, location: location, created_at: timestamp)
+
+      activities = service.recent_activities
+      expect(activities.size).to eq(5)
+      # Check that it returns them all successfully without crashing
+      expect(activities.map { |a| a[:id] }).to match_array(logs.map(&:id))
+    end
+
+    # Edge Case: Nil, blank, and extremely long remarks
+    it 'handles nil, blank, and extremely long remarks' do
+      AssetLog.destroy_all
+      log_nil = create(:asset_log, asset: asset, user: user, location: location, remarks: nil)
+      log_blank = create(:asset_log, asset: asset, user: user, location: location, remarks: '')
+      long_remarks = 'a' * 1000
+      log_long = create(:asset_log, asset: asset, user: user, location: location, remarks: long_remarks)
+
+      activities = service.recent_activities
+      expect(activities.find { |a| a[:id] == log_nil.id }[:remarks]).to be_nil
+      expect(activities.find { |a| a[:id] == log_blank.id }[:remarks]).to eq('')
+      expect(activities.find { |a| a[:id] == log_long.id }[:remarks]).to eq(long_remarks)
+    end
+
+    # Edge Case: Handling missing user or asset (LEFT JOIN scenario)
+    it 'returns nil for user or asset name if they do not exist' do
+      relation_double = double('relation')
+      allow(AssetLog).to receive(:joins).and_return(relation_double)
+      allow(relation_double).to receive(:joins).and_return(relation_double)
+      allow(relation_double).to receive(:order).and_return(relation_double)
+      allow(relation_double).to receive(:limit).and_return(relation_double)
+
+      timestamp = Time.current
+      allow(relation_double).to receive(:pluck).and_return([
+        [1, nil, 'Asset Name', 'updated', 'Remarks', timestamp],
+        [2, 'Username', nil, 'updated', 'Remarks', timestamp]
+      ])
+
+      activities = service.recent_activities
+      expect(activities).to eq([
+        { id: 1, user: nil, asset: 'Asset Name', action: 'updated', remarks: 'Remarks', created_at: timestamp },
+        { id: 2, user: 'Username', asset: nil, action: 'updated', remarks: 'Remarks', created_at: timestamp }
+      ])
     end
   end
 end
