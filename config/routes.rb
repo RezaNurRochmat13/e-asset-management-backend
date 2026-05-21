@@ -20,5 +20,10 @@ Rails.application.routes.draw do
   namespace :api do
     resources :assets
     resources :locations
+
+    # Dashboard routes
+    get "dashboard/asset_summary", to: "dashboard#asset_summary"
+    get "dashboard/location_summary", to: "dashboard#location_summary"
+    get "dashboard/recent_activities", to: "dashboard#recent_activities"
   end
 end
