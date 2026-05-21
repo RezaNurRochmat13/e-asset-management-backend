@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_13_033640) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_21_041945) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -23,6 +23,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_13_033640) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["asset_id"], name: "index_asset_logs_on_asset_id"
+    t.index ["created_at"], name: "index_asset_logs_on_created_at"
     t.index ["location_id"], name: "index_asset_logs_on_location_id"
     t.index ["user_id"], name: "index_asset_logs_on_user_id"
   end
@@ -50,6 +51,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_13_033640) do
     t.index ["current_holder_id"], name: "index_assets_on_current_holder_id"
     t.index ["location_id"], name: "index_assets_on_location_id"
     t.index ["serial_number"], name: "index_assets_on_serial_number", unique: true
+    t.index ["status"], name: "index_assets_on_status"
   end
 
   create_table "locations", force: :cascade do |t|
