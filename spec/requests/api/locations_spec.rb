@@ -3,7 +3,7 @@ require 'rails_helper'
 
 RSpec.describe "Api::Locations", type: :request do
   let!(:user) { create(:user) }
-  let!(:location) { create(:location, name: "HQ", description: "Main Office") }
+  let!(:location) { create(:location, name: "HQ", description: "Main Office", address: "Jl. Merdeka No. 1") }
   let(:token) { JwtUtil.encode(user_id: user.id) }
   let(:headers) { { "Authorization" => "Bearer #{token}" } }
 
@@ -35,7 +35,9 @@ RSpec.describe "Api::Locations", type: :request do
       get "/api/locations/#{location.id}", headers: headers
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)["data"]["name"]).to eq("HQ")
+      json = JSON.parse(response.body)
+      expect(json["data"]["name"]).to eq("HQ")
+      expect(json["data"]["address"]).to eq("Jl. Merdeka No. 1")
     end
 
     it "returns 404 for non-existent location" do
@@ -48,7 +50,7 @@ RSpec.describe "Api::Locations", type: :request do
 
   describe "POST /api/locations" do
     let(:valid_params) do
-      { location: { name: "Server Room", description: "2nd Floor" } }
+      { location: { name: "Server Room", description: "2nd Floor", address: "Jl. Sudirman No. 5" } }
     end
 
     it "creates a location" do
@@ -57,7 +59,9 @@ RSpec.describe "Api::Locations", type: :request do
       }.to change(Location, :count).by(1)
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)["data"]["name"]).to eq("Server Room")
+      json = JSON.parse(response.body)
+      expect(json["data"]["name"]).to eq("Server Room")
+      expect(json["data"]["address"]).to eq("Jl. Sudirman No. 5")
     end
 
     it "returns error for invalid params" do
@@ -71,11 +75,13 @@ RSpec.describe "Api::Locations", type: :request do
   describe "PATCH /api/locations/:id" do
     it "updates the location" do
       patch "/api/locations/#{location.id}",
-            params: { location: { name: "Updated HQ" } },
+            params: { location: { name: "Updated HQ", address: "Jl. Baru No. 10" } },
             headers: headers
 
       expect(response).to have_http_status(:ok)
-      expect(location.reload.name).to eq("Updated HQ")
+      location.reload
+      expect(location.name).to eq("Updated HQ")
+      expect(location.address).to eq("Jl. Baru No. 10")
     end
 
     it "returns 404 for non-existent location" do

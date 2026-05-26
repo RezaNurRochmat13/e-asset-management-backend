@@ -54,7 +54,7 @@ class Api::LocationsController < ApplicationController
   private
 
   def location_params
-    params.require(:location).permit(:name, :description)
+    params.require(:location).permit(:name, :description, :address)
   end
 
   def service
