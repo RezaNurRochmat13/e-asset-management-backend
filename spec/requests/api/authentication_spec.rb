@@ -35,12 +35,15 @@ RSpec.describe "Api::Authentication", type: :request do
   describe "POST /api/auth/login" do
     let!(:user) { create(:user, username: 'reza', email: 'reza_dev@example.com', password: 'password123') }
 
-    it "returns token when login is successful" do
+    it "returns token and user when login is successful" do
       post "/api/auth/login", params: { email: 'reza_dev@example.com', password: 'password123' }
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
       expect(json["data"]["token"]).not_to be_nil
+      expect(json["data"]["user"]["id"]).to eq(user.id)
+      expect(json["data"]["user"]["username"]).to eq("reza")
+      expect(json["data"]["user"]["email"]).to eq("reza_dev@example.com")
     end
 
     it "returns unauthorized for invalid credentials" do

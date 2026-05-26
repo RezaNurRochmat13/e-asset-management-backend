@@ -20,10 +20,14 @@ class Api::AuthenticationController < ApplicationController
     token = service.login(params[:email], params[:password])
 
     if token
+      user = User.find_by(email: params[:email])
       render json: {
         status: "success",
         message: "Login successful",
-        data: { token: token }
+        data: {
+          token: token,
+          user: { id: user.id, username: user.username, email: user.email }
+        }
       }
     else
       render json: {
