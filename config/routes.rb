@@ -23,6 +23,7 @@ Rails.application.routes.draw do
 
     # Dashboard routes
     get "dashboard/asset_summary", to: "dashboard#asset_summary"
+    get "dashboard/total_locations", to: "dashboard#total_locations"
     get "dashboard/location_summary", to: "dashboard#location_summary"
     get "dashboard/recent_activities", to: "dashboard#recent_activities"
   end

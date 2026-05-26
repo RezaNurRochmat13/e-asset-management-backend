@@ -21,6 +21,15 @@ class Api::DashboardController < ApplicationController
     }
   end
 
+  def total_locations
+    count = service.total_locations
+
+    render json: {
+      status: "success",
+      data: { total: count }
+    }
+  end
+
   def recent_activities
     activities = service.recent_activities
 

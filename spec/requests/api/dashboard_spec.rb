@@ -130,6 +130,30 @@ RSpec.describe "Api::Dashboard", type: :request do
     end
   end
 
+  describe "GET /api/dashboard/total_locations" do
+    it "returns total number of locations with success status" do
+      create_list(:location, 3)
+
+      get "/api/dashboard/total_locations", headers: headers
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["status"]).to eq("success")
+      expect(json["data"]["total"]).to eq(Location.count)
+    end
+
+    it "returns 0 when no locations exist" do
+      Location.destroy_all
+
+      get "/api/dashboard/total_locations", headers: headers
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["status"]).to eq("success")
+      expect(json["data"]["total"]).to eq(0)
+    end
+  end
+
   describe "GET /api/dashboard/recent_activities" do
     it "returns recent activities with success status" do
       asset = create(:asset, location: location)

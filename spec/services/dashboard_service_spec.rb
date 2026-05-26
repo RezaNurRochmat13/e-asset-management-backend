@@ -114,6 +114,18 @@ RSpec.describe DashboardService, type: :service do
     end
   end
 
+  describe '#total_locations' do
+    it 'returns the total count of locations' do
+      create_list(:location, 3)
+      expect(service.total_locations).to eq(Location.count)
+    end
+
+    it 'returns 0 when no locations exist' do
+      Location.destroy_all
+      expect(service.total_locations).to eq(0)
+    end
+  end
+
   describe '#recent_activities' do
     let!(:asset) { create(:asset, location: location) }
 

@@ -22,6 +22,10 @@ class DashboardService
          .transform_keys { |id| location_names[id] }
   end
 
+  def total_locations
+    Location.count
+  end
+
   def recent_activities
     AssetLog.joins("LEFT JOIN users ON users.id = asset_logs.user_id")
             .joins("LEFT JOIN assets ON assets.id = asset_logs.asset_id")
